@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Your Core Values</title>
+<script src="https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f6f4f0; --ink:#2b2b2b; --accent:#5b4b8a; --accent2:#e9844a;
+    --card:#ffffff; --soft:#eee8f7; --green:#3f8f6a; --red:#c0524a; --line:#ddd;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:'Segoe UI', Tahoma, Verdana, sans-serif;
+    background:var(--bg); color:var(--ink); margin:0; padding:0;
+  }
+  .wrap{max-width:640px; margin:0 auto; padding:24px 18px 70px;}
+  header{text-align:center; margin-bottom:14px;}
+  header .header-mark{display:flex; justify-content:center; margin-bottom:6px;}
+  header h1{margin:0 0 6px; font-size:1.6rem; color:var(--accent);}
+  header p{margin:0; color:#555; font-size:.95rem;}
+  .progress{height:8px; background:#ddd; border-radius:6px; overflow:hidden; margin:18px 0;}
+  .progress-bar{height:100%; background:var(--accent2); width:0%; transition:width .3s;}
+  .step{display:none;}
+  .step.active{display:block;}
+  .instructions{
+    background:var(--soft); border-radius:10px; padding:14px 18px; margin-bottom:16px; font-size:.95rem; text-align:center;
+  }
+
+  /* swipe card */
+  .swipe-stage{display:flex; flex-direction:column; align-items:center;}
+  .swipe-counter{font-weight:700; color:var(--accent); margin-bottom:10px;}
+  .big-card{
+    background:var(--card); border-radius:20px; padding:40px 24px; text-align:center;
+    box-shadow:0 4px 18px rgba(0,0,0,.1); width:100%; max-width:380px; margin-bottom:22px;
+    transition:transform .2s, opacity .2s;
+  }
+  .big-card .icon{font-size:4rem; display:block; margin-bottom:10px;}
+  .big-card h2{margin:0 0 10px; font-size:1.6rem; color:var(--ink);}
+  .big-card p{margin:0; color:#555; font-size:1.05rem;}
+  .swipe-buttons{display:flex; gap:16px; width:100%; max-width:380px;}
+  .swipe-buttons button{
+    flex:1; padding:16px 10px; border-radius:14px; font-size:1.05rem; font-weight:700; cursor:pointer; border:none;
+  }
+  .btn-no{background:#f1ebe4; color:#8a7d6f;}
+  .btn-yes{background:var(--accent); color:#fff;}
+  .fade-out{opacity:0; transform:scale(.9);}
+
+  /* bracket */
+  .vs-row{display:flex; align-items:center; justify-content:center; gap:14px; margin:24px 0;}
+  .vs-card{
+    background:var(--card); border:3px solid var(--line); border-radius:16px; padding:24px 14px;
+    text-align:center; cursor:pointer; flex:1; max-width:230px; transition:.15s; box-shadow:0 2px 8px rgba(0,0,0,.06);
+  }
+  .vs-card:hover{border-color:var(--accent); transform:translateY(-3px);}
+  .vs-card .icon{font-size:2.6rem; display:block; margin-bottom:6px;}
+  .vs-card h3{margin:0 0 6px; font-size:1.1rem;}
+  .vs-card p{margin:0; font-size:.85rem; color:#666;}
+  .vs-text{font-weight:800; color:var(--accent2); font-size:1.1rem;}
+  .bracket-progress{text-align:center; color:#777; font-size:.9rem; margin-bottom:6px;}
+
+  button.plain-link{background:none; border:none; color:var(--accent); text-decoration:underline; cursor:pointer; font-size:.95rem; padding:0;}
+
+  .reflect textarea{
+    width:100%; min-height:60px; border-radius:8px; border:1px solid #ccc;
+    padding:10px; font-family:inherit; font-size:.95rem; resize:vertical; margin-bottom:14px;
+  }
+  .reflect label{display:block; font-weight:600; margin:10px 0 6px;}
+  .name-field{margin-bottom:14px;}
+  .name-field input{width:100%; padding:10px; border-radius:8px; border:1px solid #ccc; font-size:1rem;}
+  .privacy-note{font-size:.78rem; color:#777; margin-top:4px;}
+  .btn-row{display:flex; justify-content:space-between; margin-top:18px; gap:10px;}
+  button.btn-primary{background:var(--accent); color:#fff; font-family:inherit; font-size:1rem; padding:10px 22px; border-radius:8px; border:none; cursor:pointer; font-weight:600;}
+  button.btn-primary:disabled{opacity:.4; cursor:not-allowed;}
+  button.btn-secondary{background:#ddd; color:#333; font-family:inherit; font-size:1rem; padding:10px 22px; border-radius:8px; border:none; cursor:pointer; font-weight:600;}
+
+  .result-card{background:var(--card); border-radius:14px; padding:26px; box-shadow:0 2px 10px rgba(0,0,0,.08);}
+  .result-card h2{color:var(--accent); margin-top:0;}
+  .core-values{display:flex; flex-wrap:wrap; gap:14px; margin:16px 0; justify-content:center;}
+  .core-chip{
+    background:var(--accent2); color:#fff; padding:16px 22px; border-radius:14px;
+    font-weight:800; font-size:1.2rem; display:flex; align-items:center; gap:10px;
+  }
+  .reflection-block{background:#fafafa; border-left:4px solid var(--accent); padding:10px 14px; margin-top:10px; white-space:pre-wrap;}
+  footer.fineprint{text-align:center; font-size:.75rem; color:#999; margin-top:30px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="header-mark" aria-hidden="true">
+      <svg viewBox="0 0 100 100" width="60" height="60">
+        <circle cx="50" cy="50" r="46" fill="#fff" stroke="#5b4b8a" stroke-width="3"/>
+        <circle cx="50" cy="50" r="38" fill="none" stroke="#5b4b8a" stroke-width="1"/>
+        <g stroke="#5b4b8a" stroke-width="2">
+          <line x1="50" y1="6" x2="50" y2="14"/>
+          <line x1="50" y1="86" x2="50" y2="94"/>
+          <line x1="6" y1="50" x2="14" y2="50"/>
+          <line x1="86" y1="50" x2="94" y2="50"/>
+        </g>
+        <polygon points="50,14 58,50 50,50" fill="#e9844a"/>
+        <polygon points="50,86 42,50 50,50" fill="#5b4b8a"/>
+        <circle cx="50" cy="50" r="5" fill="#2b2b2b"/>
+        <text x="50" y="22" font-size="10" text-anchor="middle" fill="#5b4b8a" font-weight="700">N</text>
+        <text x="50" y="84" font-size="10" text-anchor="middle" fill="#5b4b8a" font-weight="700">S</text>
+        <text x="80" y="54" font-size="10" text-anchor="middle" fill="#5b4b8a" font-weight="700">E</text>
+        <text x="20" y="54" font-size="10" text-anchor="middle" fill="#5b4b8a" font-weight="700">W</text>
+      </svg>
+    </div>
+    <h1>Find Your Core Values</h1>
+    <p>Quick taps. No wrong answers.</p>
+  </header>
+
+  <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+  <!-- INTRO -->
+  <div class="step active" id="step0">
+    <div class="instructions">
+      You'll see two values at a time. Just tap the one that matters <strong>more</strong> to you right now —
+      there's no wrong answer, and you don't have to rule the other one out forever.
+      Keep going until only <strong>2</strong> are left. Nothing you do here is saved or sent anywhere.
+    </div>
+    <div class="btn-row">
+      <span></span>
+      <button class="btn-primary" id="startBtn">Let's Go →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: BRACKET -->
+  <div class="step" id="step2">
+    <div class="bracket-progress" id="bracketProgress">Round 1</div>
+    <div class="instructions" id="bracketInstructions">Tap the one that matters more to you right now.</div>
+    <div class="vs-row" id="vsRow"></div>
+  </div>
+
+  <!-- STEP 3: REFLECT -->
+  <div class="step" id="step3">
+    <div class="instructions">
+      Almost done! A quick reflection (optional). Nothing here is saved or sent anywhere — it only appears on your own download.
+    </div>
+    <div class="name-field">
+      <label for="firstName"><strong>First name (optional)</strong> — just for your own download. No one collects this.</label>
+      <input type="text" id="firstName" placeholder="e.g. Jordan" autocomplete="off">
+      <div class="privacy-note">This stays on your screen only. Closing this page erases it.</div>
+    </div>
+    <div class="reflect" id="reflectFields"></div>
+    <div class="btn-row">
+      <span></span>
+      <button class="btn-primary" id="toResults">See My Results →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: RESULTS -->
+  <div class="step" id="step4">
+    <div class="result-card" id="resultCard"></div>
+    <div class="btn-row">
+      <button class="btn-secondary" id="restart">↺ Start Over</button>
+      <button class="btn-primary" id="saveBtn">⬇️ Download My Results</button>
+    </div>
+    <p style="text-align:center; font-size:.85rem; color:#777; margin-top:8px;">
+      If the download doesn't start, <button id="printFallback" class="plain-link">try printing this page instead</button>.
+    </p>
+  </div>
+
+  <footer class="fineprint">
+    No names, emails, or answers are collected, stored, or transmitted. Everything happens in your browser and disappears when you close the tab.<br>
+    Values adapted from Brené Brown's "Living Into Our Values," © Brené Brown, LLC — used for educational purposes.
+  </footer>
+</div>
+
+<script>
+const VALUES = [
+["Adventure","🧭","Trying new and exciting things"],
+["Being Real","🪞","Acting like yourself, not pretending"],
+["Balance","🔄","Having time for many parts of your life"],
+["Belonging","🫂","Feeling like you fit in"],
+["Compassion","🤍","Caring how others feel and wanting to help"],
+["Confidence","💪","Believing in yourself"],
+["Connection","🔗","Feeling close to other people"],
+["Courage","🦁","Doing something hard even when you're scared"],
+["Creativity","🎨","Making new things or ideas"],
+["Curiosity","🔍","Wanting to know how and why"],
+["Fairness","⚖️","Treating people the right way"],
+["Family","👨‍👩‍👧","Time and connection with people you love"],
+["Freedom","🕊️","Getting to make your own choices"],
+["Friendship","👫","Having close people you can count on"],
+["Fun","🎉","Enjoying life and laughing"],
+["Generosity","🎁","Sharing what you have with others"],
+["Growth","🌱","Always trying to learn and improve"],
+["Health","🧘","Taking care of your body and mind"],
+["Honesty","🗝️","Telling the truth, even when it's hard"],
+["Humor","😄","Finding things funny and laughing often"],
+["Independence","🚶","Doing things your own way"],
+["Justice","🏛️","Standing up for what's fair, especially when it's broken"],
+["Kindness","🌼","Being gentle and caring toward others"],
+["Leadership","📣","Guiding and organizing others"],
+["Loyalty","🤝","Staying true to people you care about"],
+["Peace","☮️","Feeling calm, with no fighting or stress"],
+["Respect","🙏","Treating people — and yourself — well"],
+["Self-Expression","🌟","Showing who you really are"],
+["Teamwork","🧩","Building things together with others"],
+["Trust","🤲","Believing people will do what they say"]
+].map(([name,icon,desc])=>({name,icon,desc}));
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function setStep(id){
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function setProgress(pct){
+  document.getElementById('progressBar').style.width = pct+'%';
+}
+
+document.getElementById('startBtn').onclick = ()=>{
+  startBracket(VALUES.map(v=>v.name));
+};
+
+// ---- BRACKET ----
+let bracketRound = [];
+let bracketNext = [];
+let bracketIdx = 0;
+let bracketCompTotal = 0;
+let bracketCompDone = 0;
+let finalTwo = [];
+
+function startBracket(initialList){
+  bracketRound = shuffle(initialList);
+  bracketNext = [];
+  bracketIdx = 0;
+  bracketCompTotal = Math.max(bracketRound.length - 2, 0);
+  bracketCompDone = 0;
+  setStep('step2');
+  setProgress(5);
+  showNextMatch();
+}
+
+function showNextMatch(){
+  if(bracketRound.length <= 2){
+    finalTwo = bracketRound;
+    goToReflect();
+    return;
+  }
+  if(bracketIdx >= bracketRound.length - 1){
+    // odd leftover gets a bye
+    if(bracketIdx === bracketRound.length - 1){
+      bracketNext.push(bracketRound[bracketIdx]);
+    }
+    bracketRound = bracketNext;
+    bracketNext = [];
+    bracketIdx = 0;
+    if(bracketRound.length <= 2){
+      finalTwo = bracketRound;
+      goToReflect();
+      return;
+    }
+    showNextMatch();
+    return;
+  }
+  renderMatch(bracketRound[bracketIdx], bracketRound[bracketIdx+1]);
+}
+
+function renderMatch(nameA, nameB){
+  const vA = VALUES.find(v=>v.name===nameA);
+  const vB = VALUES.find(v=>v.name===nameB);
+  const pct = bracketCompTotal ? Math.min(95, 40 + (bracketCompDone/bracketCompTotal)*55) : 95;
+  setProgress(pct);
+  document.getElementById('bracketProgress').textContent =
+    `${bracketRound.length} values left in this round`;
+  const vsRow = document.getElementById('vsRow');
+  vsRow.innerHTML = `
+    <div class="vs-card" id="cardA"><span class="icon">${vA.icon}</span><h3>${vA.name}</h3><p>${vA.desc}</p></div>
+    <div class="vs-text">vs</div>
+    <div class="vs-card" id="cardB"><span class="icon">${vB.icon}</span><h3>${vB.name}</h3><p>${vB.desc}</p></div>
+  `;
+  document.getElementById('cardA').onclick = ()=> chooseWinner(nameA);
+  document.getElementById('cardB').onclick = ()=> chooseWinner(nameB);
+}
+
+function chooseWinner(name){
+  bracketNext.push(name);
+  bracketIdx += 2;
+  bracketCompDone++;
+  showNextMatch();
+}
+
+function goToReflect(){
+  const fields = document.getElementById('reflectFields');
+  fields.innerHTML = finalTwo.map((n,i)=>`
+    <label for="reflect${i}">Why does <strong>${n}</strong> matter to you? Think of a real moment.</label>
+    <textarea id="reflect${i}" placeholder="One or two sentences is fine."></textarea>
+  `).join('');
+  setStep('step3');
+  setProgress(96);
+}
+
+function getReflections(){
+  return finalTwo.map((n,i)=>({
+    name:n,
+    text: document.getElementById('reflect'+i) ? document.getElementById('reflect'+i).value.trim() : ''
+  }));
+}
+
+document.getElementById('toResults').onclick = ()=>{
+  buildResults();
+  setStep('step4');
+  setProgress(100);
+};
+
+document.getElementById('restart').onclick = ()=>{
+  document.getElementById('firstName').value='';
+  setStep('step0');
+  setProgress(0);
+};
+
+function buildResults(){
+  const name = document.getElementById('firstName').value.trim();
+  const reflections = getReflections();
+  const card = document.getElementById('resultCard');
+  card.innerHTML = `
+    <h2>${name ? name+"'s" : "Your"} Top 2 Values</h2>
+    <p>Out of everything, these are the two that mattered most when it came down to it:</p>
+    <div class="core-values">
+      ${finalTwo.map(n=>{
+        const v = VALUES.find(x=>x.name===n);
+        return `<span class="core-chip"><span aria-hidden="true">${v.icon}</span> ${n}</span>`;
+      }).join('')}
+    </div>
+    ${reflections.filter(r=>r.text).map(r=>`<div class="reflection-block"><strong>${r.name}:</strong><br>${escapeHtml(r.text)}</div>`).join('')}
+    <p style="font-size:.85rem;color:#666;margin-top:14px;">
+      Values can shift as you grow — this is a snapshot of right now, not a permanent label.
+      Generated ${new Date().toLocaleDateString()}. Nothing on this page was collected or sent anywhere.
+    </p>
+  `;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+document.getElementById('printFallback').onclick = ()=> window.print();
+document.getElementById('saveBtn').onclick = ()=> downloadPDF();
+
+function downloadPDF(){
+  try{
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const name = document.getElementById('firstName').value.trim();
+    const reflections = getReflections();
+    const margin = 18;
+    let y = 22;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const maxWidth = pageWidth - margin*2;
+
+    doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(91,75,138);
+    doc.text(`${name ? name+"'s" : "My"} Top 2 Values`, margin, y); y += 10;
+
+    doc.setFontSize(11); doc.setTextColor(90,90,90);
+    doc.text(`Created ${new Date().toLocaleDateString()}`, margin, y); y += 10;
+
+    doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(40,40,40);
+    finalTwo.forEach(n=>{ doc.text(`• ${n}`, margin+4, y); y += 8; });
+    y += 4;
+
+    reflections.filter(r=>r.text).forEach(r=>{
+      doc.setFont('helvetica','bold'); doc.setFontSize(12);
+      doc.text(r.name+':', margin, y); y += 6;
+      doc.setFont('helvetica','italic'); doc.setFontSize(11);
+      const lines = doc.splitTextToSize(r.text, maxWidth);
+      doc.text(lines, margin, y); y += lines.length*6 + 6;
+    });
+
+    doc.setFont('helvetica','italic'); doc.setFontSize(9); doc.setTextColor(140,140,140);
+    const note = "Values can shift as you grow — this is a snapshot of right now. No data from this activity was collected or sent anywhere.";
+    doc.text(doc.splitTextToSize(note, maxWidth), margin, y);
+
+    const filename = (name ? name.replace(/[^a-z0-9]/gi,'') : 'My') + '-Top-Values.pdf';
+    doc.save(filename);
+  } catch(err){
+    alert("This browser couldn't generate the PDF directly. Click 'try printing this page instead' below, then choose 'Save as PDF' in the print options.");
+  }
+}
+</script>
+</body>
+</html>
